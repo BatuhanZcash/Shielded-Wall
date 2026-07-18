@@ -1,0 +1,6 @@
+[
+  {"txid":"demo1","amount":0.1,"memo":"I first bought Zcash not for privacy, but just because the logo looked cool. Then I built this wall.","time":1752650000},
+  {"txid":"demo2","amount":0.05,"memo":"RE:#1:Aesthetics is a valid security rationale too.","time":1752650100},
+  {"txid":"demo3","amount":0.0001,"memo":"RE:#2:replies to replies, all the way down.","time":1752650200},
+  {"txid":"demo4","amount":1,"memo":"I tell everyone I love writing code, but really I'm only happy when the build succeeds.","time":1752650300}
+]

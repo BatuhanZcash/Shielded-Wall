@@ -1,0 +1,6 @@
+# Caddy ile otomatik HTTPS. "your-domain.com" yerine kendi alan adını yaz.
+# Caddy, Let's Encrypt sertifikasını otomatik alır ve yeniler.
+your-domain.com {
+    encode zstd gzip
+    reverse_proxy localhost:4000
+}

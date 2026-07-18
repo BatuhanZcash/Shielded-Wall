@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en" style="background:#0A0B10">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#0A0B10" />
+<title>ZEC // SHIELDED WALL</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+
+<script>
+  tailwind.config = { theme: { extend: {
+    colors: {
+      ink:'#0A0B10', panel:'#0C0E15',
+      ny:'#FFC107',   /* neon yellow */
+      np:'#FF2E97',   /* neon pink   */
+      nc:'#22E6FF',   /* neon blue   */
+      dim:'#6B7186',
+      line:'#1C1F2B',
+    },
+    fontFamily: { term:['"Share Tech Mono"','monospace'], vt:['VT323','monospace'] },
+  }}}
+</script>
+
+<style>
+  :root{ color-scheme: dark; }
+  *{ box-sizing:border-box; }
+  html,body{ background:#0A0B10; }            /* SOLID dark base - no fixed attachment */
+  body{ min-height:100vh; color:#C9CDDC; font-family:"Share Tech Mono",monospace; -webkit-font-smoothing:antialiased; }
+
+  /* ---- fixed texture layer (grid + moving scanline) ---- */
+  #fx{ position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:
+      radial-gradient(900px 500px at 15% -5%, rgba(255,193,7,.10), transparent 60%),
+      radial-gradient(800px 520px at 92% 0%,  rgba(34,230,255,.07), transparent 60%),
+      radial-gradient(760px 600px at 60% 108%, rgba(255,46,151,.08), transparent 60%),
+      linear-gradient(rgba(255,255,255,.028) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.028) 1px, transparent 1px);
+    background-size:100% 100%,100% 100%,100% 100%,42px 42px,42px 42px;
+  }
+  #fx::after{ content:""; position:absolute; inset:0;
+    background:repeating-linear-gradient(to bottom, rgba(255,193,7,.035) 0 1px, transparent 1px 3px);
+    animation:scan 6s linear infinite; opacity:.6;
+  }
+  @keyframes scan{ from{ background-position-y:0 } to{ background-position-y:3px } }
+  #sweep{ position:fixed; left:0; right:0; height:140px; z-index:0; pointer-events:none;
+    background:linear-gradient(to bottom, transparent, rgba(34,230,255,.06), transparent);
+    animation:sweep 7s linear infinite; }
+  @keyframes sweep{ 0%{ top:-160px } 100%{ top:100% } }
+
+  .stack{ position:relative; z-index:1; }
+
+  .ny-text{ color:#FFC107; text-shadow:0 0 8px rgba(255,193,7,.55), 0 0 22px rgba(255,193,7,.25); }
+  .nc-text{ color:#22E6FF; text-shadow:0 0 8px rgba(34,230,255,.55); }
+  .np-text{ color:#FF2E97; text-shadow:0 0 8px rgba(255,46,151,.55); }
+
+  .btn{ font-family:"Share Tech Mono",monospace; letter-spacing:.06em; text-transform:uppercase;
+    border-radius:0; padding:.7rem 1.2rem; cursor:pointer; transition:.18s; position:relative; }
+  .btn-y{ background:#FFC107; color:#0A0B10; border:1px solid #FFC107;
+    box-shadow:0 0 18px -3px rgba(255,193,7,.7), inset 0 0 12px -8px #000; }
+  .btn-y:hover{ background:#ffcf3a; box-shadow:0 0 26px -2px rgba(255,193,7,.9); }
+  .btn-ghost{ background:transparent; color:#FFC107; border:1px solid rgba(255,193,7,.55);
+    box-shadow:0 0 14px -6px rgba(255,193,7,.6); }
+  .btn-ghost:hover{ border-color:#FFC107; box-shadow:0 0 20px -4px rgba(255,193,7,.8); color:#ffd45a; }
+  .btn-nc{ background:transparent; color:#22E6FF; border:1px solid rgba(34,230,255,.5);
+    box-shadow:0 0 14px -6px rgba(34,230,255,.6); }
+  .btn-nc:hover{ border-color:#22E6FF; box-shadow:0 0 20px -4px rgba(34,230,255,.85); }
+
+  /* ---- cards: transparent fill + glowing neon frame + corner brackets ---- */
+  .card{ position:relative; border-radius:0; background:rgba(10,11,16,.30);
+    border:1px solid rgba(255,193,7,.42); box-shadow:0 0 16px -6px rgba(255,193,7,.5);
+    transition:transform .2s, box-shadow .3s, border-color .3s; }
+  .card:hover{ transform:translateY(-3px); }
+  .card::before,.card::after{ content:""; position:absolute; width:11px; height:11px; border:2px solid #FFC107; pointer-events:none; }
+  .card::before{ top:-1px; left:-1px; border-right:0; border-bottom:0; }
+  .card::after{ bottom:-1px; right:-1px; border-left:0; border-top:0; }
+
+  .t0{ border-color:rgba(255,193,7,.26); box-shadow:0 0 10px -7px rgba(255,193,7,.4); }
+  .t1{ border-color:rgba(255,193,7,.5);  box-shadow:0 0 16px -5px rgba(255,193,7,.5), 0 0 26px -10px rgba(34,230,255,.55); }
+  .t2{ border-color:rgba(255,193,7,.9);  box-shadow:0 0 24px -4px rgba(255,193,7,.75); }
+  .t3{ border-color:#FFC107; animation:beacon 3s ease-in-out infinite; }
+  .t0::before,.t0::after{ border-color:rgba(255,193,7,.5) }
+  .t1::before,.t1::after{ border-color:#22E6FF }
+  .t3::before,.t3::after{ border-color:#FF2E97 }
+  @keyframes beacon{
+    0%,100%{ box-shadow:0 0 20px -4px rgba(255,193,7,.7) }
+    50%    { box-shadow:0 0 30px -2px rgba(255,46,151,.8) }
+  }
+
+  .glitch{ position:relative; }
+  .glitch::before,.glitch::after{ content:attr(data-text); position:absolute; inset:0; }
+  .glitch::before{ left:3px; color:#FF2E97; clip-path:inset(0 0 56% 0); animation:g1 2.4s infinite linear alternate; opacity:.9; }
+  .glitch::after{ left:-3px; color:#22E6FF; clip-path:inset(56% 0 0 0); animation:g2 2.9s infinite linear alternate; opacity:.9; }
+  @keyframes g1{ 0%{transform:translateX(0)} 50%{transform:translateX(2px)} 100%{transform:translateX(-1px)} }
+  @keyframes g2{ 0%{transform:translateX(0)} 50%{transform:translateX(-2px)} 100%{transform:translateX(1px)} }
+
+  .blink::after{ content:"_"; color:#FFC107; animation:bl 1s steps(1) infinite; }
+  @keyframes bl{ 50%{ opacity:0 } }
+  .caret{ border-right:2px solid #FFC107; animation:bl 1s steps(1) infinite; padding-right:2px; }
+
+  .ascii{ font-family:"Share Tech Mono",monospace; white-space:pre; line-height:1.15; color:rgba(255,193,7,.42);
+    text-shadow:0 0 8px rgba(255,193,7,.25); font-size:11px; }
+
+  .screen{ position:relative; background:#0A0B10; border:1px solid #FFC107;
+    box-shadow:0 0 30px -4px rgba(255,193,7,.6), inset 0 0 40px -30px rgba(255,193,7,.5); border-radius:0; }
+  .screen::before,.screen::after{ content:""; position:absolute; width:14px; height:14px; border:2px solid #FFC107; }
+  .screen::before{ top:-1px; left:-1px; border-right:0; border-bottom:0; }
+  .screen::after{ bottom:-1px; right:-1px; border-left:0; border-top:0; }
+  .modal-enter{ opacity:0; transform:translateY(10px) scale(.99); }
+  .modal-show{ opacity:1; transform:none; transition:.2s cubic-bezier(.2,.8,.2,1); }
+
+  textarea{ font-family:"Share Tech Mono",monospace; background:#07080D; border:1px solid #1C1F2B; }
+
+  ::-webkit-scrollbar{ width:10px; height:10px }
+  ::-webkit-scrollbar-track{ background:#07080D }
+  ::-webkit-scrollbar-thumb{ background:#1C1F2B }
+  ::-webkit-scrollbar-thumb:hover{ background:#FFC107 }
+  :focus-visible{ outline:2px solid #22E6FF; outline-offset:2px }
+  a{ text-decoration:none }
+
+  @media (prefers-reduced-motion: reduce){
+    #fx::after,#sweep,.glitch::before,.glitch::after,.blink::after,.caret,.t3{ animation:none }
+  }
+</style>
+</head>
+
+<body style="background:#0A0B10; min-height:100vh">
+<div id="fx"></div><div id="sweep"></div>
+
+  <!-- NAV -->
+  <header class="stack sticky top-0 z-40 border-b border-line" style="background:rgba(10,11,16,.82);backdrop-filter:blur(8px)">
+    <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="h-8 w-8 grid place-items-center bg-ny text-ink font-vt text-2xl" style="box-shadow:0 0 16px -2px rgba(255,193,7,.8)">Z</div>
+        <span class="font-term tracking-widest text-sm sm:text-base">SHIELDED<span class="ny-text">·</span>WALL</span>
+      </div>
+      <nav class="flex items-center gap-5 text-xs font-term text-dim">
+        <a href="#wall" class="hover:text-nc hidden sm:inline">/WALL</a>
+        <a href="#tiers" class="hover:text-nc hidden sm:inline">/TIERS</a>
+        <button onclick="openConfess()" class="btn btn-y text-sm">CONFESS</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="stack max-w-6xl mx-auto px-5 pt-16 pb-14 sm:pt-24">
+    <div class="grid lg:grid-cols-[1.4fr_1fr] gap-8 items-start">
+      <div>
+        <p class="font-term text-xs sm:text-sm nc-text tracking-widest mb-5">&gt; zcash_network://protocol.shielded &nbsp;<span class="text-dim">[ end-to-end private ]</span></p>
+
+        <h1 class="font-vt leading-[0.82] text-6xl sm:text-8xl lg:text-9xl">
+          <span class="glitch ny-text" data-text="CONFESSION">CONFESSION</span><br>
+          <span class="text-white blink">WALL</span>
+        </h1>
+
+        <div class="mt-6 font-term text-sm text-dim border-l-2 border-ny/40 pl-3 min-h-[2.5rem]">
+          <span class="nc-text">$</span> <span id="typer" class="caret"></span>
+        </div>
+
+        <p class="mt-6 max-w-xl text-sm sm:text-base leading-relaxed text-zinc-400">
+          Your identity stays with you. Your confession travels encrypted inside the <span class="ny-text">memo</span> field.
+          The more ZEC you send, the <span class="np-text">brighter</span> the frame your confession burns with on the wall.
+        </p>
+
+        <div class="mt-8 flex flex-wrap gap-3">
+          <button onclick="openConfess()" class="btn btn-y text-lg">◈ CONFESS</button>
+          <a href="#tiers" class="btn btn-ghost text-sm flex items-center">SEE TIERS</a>
+        </div>
+
+        <div class="mt-12 grid grid-cols-3 max-w-md border border-line" style="background:rgba(7,8,13,.6)">
+          <div class="px-4 py-3 border-r border-line"><div id="statConfess" class="font-vt text-3xl ny-text">—</div><div class="text-[10px] text-dim tracking-widest">CONFESSIONS</div></div>
+          <div class="px-4 py-3 border-r border-line"><div id="statReplies" class="font-vt text-3xl nc-text">—</div><div class="text-[10px] text-dim tracking-widest">REPLIES</div></div>
+          <div class="px-4 py-3"><div class="font-vt text-3xl np-text">0</div><div class="text-[10px] text-dim tracking-widest">IDENTITIES</div></div>
+        </div>
+      </div>
+
+      <!-- zk-SNARK ASCII panel -->
+      <div class="hidden lg:block card p-4" style="background:rgba(7,8,13,.5)">
+        <div class="ascii" id="ascii"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TIERS -->
+  <section id="tiers" class="stack max-w-6xl mx-auto px-5 py-14 border-t border-line">
+    <h2 class="font-vt text-4xl mb-1"><span class="ny-text">//</span> AMOUNT TIERS</h2>
+    <p class="text-xs text-dim mb-8 tracking-wider">the more ZEC sent, the more the frame burns</p>
+    <div id="legend" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+  </section>
+
+  <!-- WALL -->
+  <section id="wall" class="stack max-w-6xl mx-auto px-5 py-14 border-t border-line">
+    <div class="flex items-end justify-between mb-8 gap-4 flex-wrap">
+      <h2 class="font-vt text-4xl"><span class="ny-text">//</span> DECRYPTED TRANSMISSIONS</h2>
+      <span class="font-term text-xs text-dim">last sync: <span class="nc-text blink">now</span></span>
+    </div>
+    <div id="wallGrid" class="columns-1 sm:columns-2 lg:columns-3 gap-4"></div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="stack border-t border-line">
+    <div class="max-w-6xl mx-auto px-5 py-8 font-term text-xs text-dim flex flex-col sm:flex-row justify-between gap-3">
+      <span>SHIELDED·WALL // prototype · <span id="footStatus" class="nc-text"></span></span>
+      <span>recipient: <span id="addrLabel" class="ny-text"></span></span>
+    </div>
+  </footer>
+
+  <!-- ================= MODAL: CONFESS / REPLY ================= -->
+  <div id="composeModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0" style="background:rgba(0,0,0,.85)" onclick="closeCompose()"></div>
+    <div id="composeCard" class="modal-enter screen relative w-full max-w-lg p-6">
+      <div class="flex items-center justify-between mb-1 font-term text-[11px] text-dim">
+        <span class="nc-text">shielded://compose</span><span class="ny-text blink">● REC</span>
+      </div>
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="composeTitle" class="font-vt text-3xl ny-text">CONFESSION INPUT</h3>
+        <button onclick="closeCompose()" aria-label="Close" class="text-dim hover:text-np text-xl">✕</button>
+      </div>
+
+      <div id="composeStep1">
+        <p id="replyContext" class="hidden font-term text-xs nc-text mb-3"></p>
+        <label for="composeText" class="block font-term text-xs text-dim mb-2">&gt; memo // max 512 bytes</label>
+        <textarea id="composeText" rows="4" oninput="updateCount()"
+          placeholder="no one must know, but..."
+          class="w-full text-zinc-100 placeholder:text-zinc-600 p-3 resize-none focus:border-ny outline-none"></textarea>
+        <div class="flex justify-between mt-2 mb-5 font-term text-xs"><span id="byteCount" class="text-dim">0 / 512 bytes</span></div>
+
+        <label class="block font-term text-xs text-dim mb-2">&gt; amount tier</label>
+        <div id="tierSelect" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3"></div>
+        <p id="tierHint" class="font-term text-[11px] text-dim mb-5"></p>
+
+        <button onclick="generateComposeQR()" class="btn btn-y w-full text-lg">GENERATE QR →</button>
+      </div>
+
+      <div id="composeStep2" class="hidden text-center">
+        <p class="font-term text-xs text-dim mb-1">&gt; scan with your wallet &amp; send</p>
+        <p id="composeAmountLabel" class="font-term text-sm mb-4"></p>
+        <div class="inline-block p-3 bg-white" style="box-shadow:0 0 24px -4px rgba(255,193,7,.7)"><div id="composeQR"></div></div>
+        <p class="mt-4 font-term text-[11px] text-dim break-all px-2" id="composeUri"></p>
+        <div class="mt-5 flex gap-3">
+          <button onclick="composeBack()" class="btn btn-ghost flex-1 text-sm">← EDIT</button>
+          <button onclick="copyText('composeUri')" class="btn btn-nc flex-1 text-sm">COPY URI</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ============ SETTINGS ============ */
+const API = "";  // leave empty when served by the backend; use "http://localhost:4000" if run separately
+let SITE_ADDRESS = "u1vd5zdxt3j4krugtq9fmt39qf8y94tatz4uwzsnxdvp57jq4zvtcv5rf2trm4lx0n3k5q9uewa6e0wl2dl6jqyyqq50eplx2jgqmkn3ch";
+
+const TIERS = [
+  { amount:"0.0001", label:"WHISPER",   zec:"0.0001 ZEC", desc:"quiet signal — appears modest.",              dot:"#8A8FA3" },
+  { amount:"0.01",   label:"SIGNAL",    zec:"0.01 ZEC",   desc:"cyan glow — gets noticed.",                   dot:"#22E6FF" },
+  { amount:"0.1",    label:"BROADCAST", zec:"0.1 ZEC",    desc:"strong yellow glow — stands out.",            dot:"#FFC107" },
+  { amount:"1",      label:"BEACON",    zec:"1 ZEC",      desc:"pulsing yellow-pink aura — star of the wall.", dot:"#FF2E97" },
+];
+
+document.getElementById('addrLabel').textContent = SITE_ADDRESS.slice(0,14) + "…";
+
+/* ============ ZIP-321 URI ============ */
+function base64url(str){ return btoa(unescape(encodeURIComponent(str))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function buildZcashUri(addr, amount, memo){ return `zcash:${addr}?amount=${amount}&memo=${base64url(memo)}`; }
+function renderQR(id,text){ const el=document.getElementById(id); el.innerHTML=""; new QRCode(el,{text,width:200,height:200,colorDark:"#0A0B10",colorLight:"#fff",correctLevel:QRCode.CorrectLevel.M}); }
+
+/* ============ modal ============ */
+function showModal(m,c){ const M=document.getElementById(m),C=document.getElementById(c);
+  M.classList.remove('hidden'); M.classList.add('flex');
+  requestAnimationFrame(()=>{C.classList.remove('modal-enter');C.classList.add('modal-show')});
+  document.body.style.overflow='hidden'; }
+function hideModal(m,c){ const M=document.getElementById(m),C=document.getElementById(c);
+  C.classList.remove('modal-show');C.classList.add('modal-enter');
+  setTimeout(()=>{M.classList.add('hidden');M.classList.remove('flex')},170);
+  document.body.style.overflow=''; }
+
+/* ============ compose (confess + reply) ============ */
+let composeMode='confess', composeReplyTo=null, selectedTier=0;
+
+function buildTierSelector(){
+  const box=document.getElementById('tierSelect'); box.innerHTML="";
+  TIERS.forEach((t,i)=>{
+    const b=document.createElement('button'); b.type="button";
+    b.className="btn text-center py-2 px-1"; b.style.border="1px solid #1C1F2B"; b.style.color="#8A8FA3";
+    b.innerHTML=`<span class="block text-sm">${t.label}</span><span class="block text-[10px] opacity-80">${t.zec}</span>`;
+    b.onclick=()=>selectTier(i); box.appendChild(b);
+  });
+}
+function selectTier(i){
+  selectedTier=i; const box=document.getElementById('tierSelect');
+  [...box.children].forEach((b,idx)=>{
+    const t=TIERS[idx];
+    if(idx===i){ b.style.border=`1px solid ${t.dot}`; b.style.color=t.dot; b.style.boxShadow=`0 0 16px -4px ${t.dot}`; b.style.background=t.dot+"14"; }
+    else{ b.style.border="1px solid #1C1F2B"; b.style.color="#8A8FA3"; b.style.boxShadow="none"; b.style.background="transparent"; }
+  });
+  document.getElementById('tierHint').textContent="→ "+TIERS[i].desc;
+}
+
+function openConfess(){
+  composeMode='confess'; composeReplyTo=null;
+  document.getElementById('composeTitle').textContent="CONFESSION INPUT";
+  document.getElementById('replyContext').classList.add('hidden');
+  document.getElementById('composeText').placeholder="no one must know, but...";
+  resetCompose(); showModal('composeModal','composeCard');
+  setTimeout(()=>document.getElementById('composeText').focus(),200);
+}
+function openReply(id){
+  composeMode='reply'; composeReplyTo=id;
+  document.getElementById('composeTitle').textContent="REPLY INPUT";
+  const ctx=document.getElementById('replyContext');
+  ctx.textContent=`↳ replying to: #${String(id).padStart(4,'0')}`; ctx.classList.remove('hidden');
+  document.getElementById('composeText').placeholder="say something too...";
+  resetCompose(); showModal('composeModal','composeCard');
+  setTimeout(()=>document.getElementById('composeText').focus(),200);
+}
+function resetCompose(){
+  document.getElementById('composeStep1').classList.remove('hidden');
+  document.getElementById('composeStep2').classList.add('hidden');
+  document.getElementById('composeText').value=""; updateCount();
+  buildTierSelector(); selectTier(0);
+}
+function closeCompose(){ hideModal('composeModal','composeCard'); }
+function composeBack(){ document.getElementById('composeStep1').classList.remove('hidden'); document.getElementById('composeStep2').classList.add('hidden'); }
+function currentMemo(){
+  const text=document.getElementById('composeText').value;
+  return composeMode==='reply' ? `RE:#${composeReplyTo}:${text}` : text;
+}
+function memoBytes(s){ return new TextEncoder().encode(s).length; }
+function updateCount(){
+  const bytes=memoBytes(currentMemo());
+  const el=document.getElementById('byteCount');
+  el.textContent=`${bytes} / 512 bytes`;
+  el.className = bytes>512 ? 'np-text' : 'text-dim';
+}
+
+function generateComposeQR(){
+  const text=document.getElementById('composeText').value.trim();
+  if(!text){ const ta=document.getElementById('composeText'); ta.style.borderColor="#FF2E97"; ta.placeholder="write something first..."; setTimeout(()=>ta.style.borderColor="",1200); return; }
+  const t=TIERS[selectedTier];
+  const memo = composeMode==='reply' ? `RE:#${composeReplyTo}:${text}` : text;
+  if(memoBytes(memo)>512){
+    const el=document.getElementById('byteCount'); el.textContent=`${memoBytes(memo)} / 512 bytes — too long`; el.className='np-text';
+    const ta=document.getElementById('composeText'); ta.style.borderColor="#FF2E97"; setTimeout(()=>ta.style.borderColor="",1500);
+    return;
+  }
+  const uri=buildZcashUri(SITE_ADDRESS,t.amount,memo);
+  document.getElementById('composeUri').textContent=uri;
+  document.getElementById('composeAmountLabel').innerHTML=`<span style="color:${t.dot}">${t.label}</span> · ${t.zec}`;
+  renderQR('composeQR',uri);
+  document.getElementById('composeStep1').classList.add('hidden');
+  document.getElementById('composeStep2').classList.remove('hidden');
+}
+
+function copyText(id){ navigator.clipboard?.writeText(document.getElementById(id).textContent); }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){
+  if(!document.getElementById('composeModal').classList.contains('hidden')) closeCompose(); }});
+
+/* ============ tier legend ============ */
+function renderLegend(){
+  const box=document.getElementById('legend'); box.innerHTML="";
+  TIERS.forEach((t,i)=>{ const el=document.createElement('div'); el.className=`card t${i} p-5`;
+    el.innerHTML=`<div class="flex items-center gap-2 mb-2"><span style="width:9px;height:9px;background:${t.dot};box-shadow:0 0 10px ${t.dot};display:inline-block"></span><span class="font-vt text-2xl" style="color:${t.dot}">${t.label}</span></div>
+      <div class="font-term text-sm mb-2" style="color:${t.dot}">${t.zec}</div>
+      <p class="text-xs text-zinc-500 leading-relaxed">${t.desc}</p>`;
+    box.appendChild(el); });
+}
+
+/* ============ confession / reply cards (recursive, arbitrary depth) ============ */
+function escapeHtml(s){ return s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+function replyBlock(r, depth){
+  const t=TIERS[r.tier]||TIERS[0];
+  const pad = depth<=6 ? 10 : 4;   // derin iç içe geçmede girintiyi sınırla (mobil)
+  const kids = (r.replies&&r.replies.length) ? r.replies.map(c=>replyBlock(c,depth+1)).join("") : "";
+  return `<div style="border-left:2px solid ${t.dot}55; padding-left:${pad}px; margin-top:8px">
+    <div class="flex items-center gap-2 font-term text-[10px] text-dim mb-0.5">
+      <span style="color:${t.dot}">#${String(r.id).padStart(4,'0')} · ${t.label}</span><span>◷ ${r.ts}</span>
+    </div>
+    <p class="text-sm text-zinc-300 leading-snug mb-1" style="white-space:pre-wrap;word-break:break-word">${escapeHtml(r.text)}</p>
+    <button class="rbtn btn btn-nc text-[10px] py-0.5 px-2" data-id="${r.id}">↳ reply</button>
+    ${kids}
+  </div>`;
+}
+function repliesHtml(node){
+  if(!node.replies || !node.replies.length) return "";
+  return `<div class="mt-3">${node.replies.map(r=>replyBlock(r,1)).join("")}</div>`;
+}
+function confessionCard(c){
+  const t=TIERS[c.tier]||TIERS[0]; const el=document.createElement('article');
+  el.className=`card t${c.tier} break-inside-avoid mb-4 p-5`;
+  el.innerHTML=`
+    <div class="flex items-center justify-between mb-3 font-term text-[11px]">
+      <span style="color:${t.dot}">#${String(c.id).padStart(4,'0')} · ${t.label}</span><span class="text-dim">◷ ${c.ts}</span>
+    </div>
+    <p class="text-zinc-100 leading-relaxed mb-4" style="white-space:pre-wrap;word-break:break-word">&gt; ${escapeHtml(c.text)}</p>
+    <div class="flex items-center justify-end gap-2">
+      <button class="rbtn btn btn-nc text-[11px] py-1 px-2" data-id="${c.id}">↳ REPLY</button>
+    </div>
+    ${repliesHtml(c)}`;
+  el.querySelectorAll('.rbtn').forEach(b=> b.addEventListener('click', ()=> openReply(Number(b.dataset.id))));
+  return el;
+}
+
+/* ============ sample data (fallback when no API) ============ */
+const SAMPLE=[
+  {id:1,tier:2,ts:"11:09",text:"I first bought Zcash not for privacy, but just because the logo looked cool. Then I built this wall.",replies:[
+    {id:6,tier:1,ts:"11:20",text:"That honesty earned the broadcast tier.",replies:[
+      {id:8,tier:0,ts:"11:31",text:"replies to replies, all the way down.",replies:[]}
+    ]},
+    {id:7,tier:3,ts:"11:35",text:"Aesthetics is a valid security rationale too.",replies:[]}
+  ]},
+  {id:2,tier:3,ts:"02:14",text:"I tell everyone I love writing code, but really I'm only happy when the build succeeds.",replies:[
+    {id:9,tier:0,ts:"02:40",text:"The green-checkmark addiction is real.",replies:[]}
+  ]},
+  {id:3,tier:1,ts:"19:52",text:"I tell my cat more secrets than I tell people. Perfect security model.",replies:[]},
+  {id:4,tier:0,ts:"04:33",text:"In the meeting I said 'yes, I took notes.' I took no notes.",replies:[]},
+  {id:5,tier:2,ts:"08:21",text:"Even in the one place where I'm anonymous, I still try to write politely.",replies:[]},
+];
+
+/* ============ terminal typer + ascii ============ */
+const PHRASES=[
+  "generating zk-SNARK proof...",
+  "trial-decrypting shielded note...",
+  "memo verified ✓  identity: null",
+  "no metadata leaked. you are a ghost.",
+  "witness sealed. broadcasting...",
+];
+function typeLoop(el,phrases){
+  let pi=0;
+  function run(){ const txt=phrases[pi]; let i=0;
+    const type=()=>{ el.textContent=txt.slice(0,i++); if(i<=txt.length){ setTimeout(type,38); } else { setTimeout(erase,1600); } };
+    const erase=()=>{ el.textContent=txt.slice(0,i--); if(i>=0){ setTimeout(erase,18); } else { i=0; pi=(pi+1)%phrases.length; setTimeout(run,300); } };
+    type();
+  } run();
+}
+const ASCII=
+`  ┌─[ zk-SNARK ]───────────────┐
+  │  proof   ██████████░░  86%  │
+  │  ∎ r1cs      ∎ witness      │
+  │  ∎ setup     ∎ verify ✓     │
+  ├────────────────────────────┤
+  │  shielded pool // orchard   │
+  │   ◇──◇──◇   note commit     │
+  │    \\  |  /   nullifier ⊘    │
+  │     \\ | /                   │
+  │      \\|/    memo → [enc]    │
+  └────────────────────────────┘`;
+
+/* ============ live data ============ */
+async function loadConfig(){
+  try{ const cfg=await(await fetch(API+"/api/config")).json();
+    if(cfg.address){ SITE_ADDRESS=cfg.address; document.getElementById('addrLabel').textContent=cfg.address.slice(0,14)+"…"; }
+  }catch(e){}
+}
+async function loadStats(){
+  try{ const s=await(await fetch(API+"/api/stats")).json();
+    document.getElementById('statConfess').textContent=(s.confessions??0);
+    document.getElementById('statReplies').textContent=(s.replies??0);
+    document.getElementById('footStatus').textContent="link: online";
+  }catch(e){
+    document.getElementById('statConfess').textContent=SAMPLE.length;
+    document.getElementById('statReplies').textContent=SAMPLE.reduce((a,c)=>a+(c.replies?c.replies.length:0),0);
+    document.getElementById('footStatus').textContent="link: offline (sample data)";
+  }
+}
+let live=false;
+async function loadWall(){
+  try{ const data=await(await fetch(API+"/api/wall")).json();
+    const wall=document.getElementById('wallGrid'); wall.innerHTML="";
+    data.confessions.forEach(c=>wall.appendChild(confessionCard(c))); live=true;
+  }catch(e){ if(!live){ const wall=document.getElementById('wallGrid'); wall.innerHTML="";
+    [...SAMPLE].sort((a,b)=>b.tier-a.tier).forEach(c=>wall.appendChild(confessionCard(c))); } }
+}
+
+/* init */
+document.getElementById('ascii').textContent=ASCII;
+typeLoop(document.getElementById('typer'),PHRASES);
+renderLegend();
+loadConfig(); loadStats(); loadWall();
+setInterval(()=>{ loadWall(); loadStats(); },15000);
+</script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" style="background:#0A0B10">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="dark" />
+<title>SHIELDED·WALL // ADMIN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+<style>
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:#0A0B10; color:#C9CDDC; font-family:"Share Tech Mono",monospace; padding:24px; }
+  h1{ font-family:VT323,monospace; color:#FFC107; font-size:2.6rem; margin:0 0 4px; letter-spacing:.04em; }
+  .sub{ color:#6B7186; font-size:.8rem; margin-bottom:20px; }
+  .bar{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:22px; }
+  input{ background:#07080D; border:1px solid #1C1F2B; color:#C9CDDC; font-family:inherit; padding:8px 10px; min-width:320px; }
+  input:focus{ outline:none; border-color:#22E6FF; }
+  button{ font-family:inherit; text-transform:uppercase; letter-spacing:.05em; cursor:pointer; border-radius:0;
+    background:transparent; border:1px solid rgba(255,193,7,.55); color:#FFC107; padding:8px 12px; transition:.15s; }
+  button:hover{ border-color:#FFC107; box-shadow:0 0 14px -4px rgba(255,193,7,.7); }
+  button.primary{ background:#FFC107; color:#0A0B10; border-color:#FFC107; }
+  button.danger{ border-color:rgba(255,46,151,.6); color:#FF2E97; }
+  button.danger:hover{ border-color:#FF2E97; box-shadow:0 0 14px -4px rgba(255,46,151,.7); }
+  button.ok{ border-color:rgba(34,230,255,.6); color:#22E6FF; }
+  .card{ border:1px solid rgba(255,193,7,.3); background:rgba(10,11,16,.4); padding:14px 16px; margin-bottom:12px; }
+  .card.hidden{ opacity:.45; border-color:#1C1F2B; }
+  .meta{ font-size:.72rem; color:#6B7186; margin-bottom:6px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .tier{ color:#FFC107; }
+  .badge{ font-size:.62rem; padding:1px 6px; border:1px solid #FF2E97; color:#FF2E97; }
+  .txt{ color:#E7EAF3; line-height:1.5; margin-bottom:10px; white-space:pre-wrap; word-break:break-word; }
+  .reply{ border-left:2px solid #22E6FF55; padding:6px 0 6px 12px; margin:8px 0 8px 8px; }
+  .reply .txt{ color:#C9CDDC; font-size:.9rem; margin-bottom:6px; }
+  .row{ display:flex; gap:8px; align-items:center; }
+  .empty{ color:#6B7186; padding:30px 0; }
+  .status{ font-size:.75rem; color:#6B7186; margin-left:auto; }
+  a.back{ color:#22E6FF; text-decoration:none; font-size:.8rem; }
+</style>
+</head>
+<body style="background:#0A0B10">
+  <h1>ADMIN // MODERATION</h1>
+  <div class="sub">Hide or restore confessions and replies. Hidden items disappear from the public wall (the on-chain transaction is not affected).</div>
+
+  <div class="bar">
+    <input id="token" type="password" placeholder="admin token" autocomplete="off" />
+    <button class="primary" onclick="saveToken()">Save & Load</button>
+    <button onclick="load()">Refresh</button>
+    <a class="back" href="/">← view public wall</a>
+    <span class="status" id="status"></span>
+  </div>
+
+  <div id="list"></div>
+
+<script>
+const API = "";
+const TIERS = ["WHISPER","SIGNAL","BROADCAST","BEACON"];
+let TOKEN = localStorage.getItem('admin_token') || "";
+document.getElementById('token').value = TOKEN;
+
+function saveToken(){
+  TOKEN = document.getElementById('token').value.trim();
+  localStorage.setItem('admin_token', TOKEN);
+  load();
+}
+
+function headers(){ return { 'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }; }
+
+async function load(){
+  const status = document.getElementById('status');
+  const list = document.getElementById('list');
+  if(!TOKEN){ status.textContent = "enter token"; return; }
+  status.textContent = "loading…";
+  try{
+    const res = await fetch(API + "/api/admin/wall", { headers: headers() });
+    if(res.status === 401){ status.textContent = "wrong token"; list.innerHTML = ""; return; }
+    if(res.status === 503){ status.textContent = "admin disabled (no ADMIN_TOKEN on server)"; list.innerHTML = ""; return; }
+    const data = await res.json();
+    render(data.confessions || []);
+    status.textContent = (data.confessions||[]).length + " confessions";
+  }catch(e){ status.textContent = "error: " + e.message; }
+}
+
+function esc(s){ return (s||"").replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+function nodeHtml(n, depth){
+  const kids = (n.replies||[]).map(r=>nodeHtml(r, depth+1)).join("");
+  const pad = depth===0 ? 0 : 12;
+  return `<div class="node ${n.hidden?'hidden':''}" style="${depth>0?`border-left:2px solid #22E6FF44; padding-left:${pad}px; margin-top:10px`:''}">
+    <div class="meta">
+      <span>#${String(n.id).padStart(4,'0')}</span>
+      <span class="tier">${TIERS[n.tier]||'?'}</span>
+      <span>◷ ${n.ts}</span>
+      ${n.hidden?'<span class="badge">HIDDEN</span>':''}
+    </div>
+    <div class="txt">${esc(n.text)}</div>
+    <div class="row">
+      <button class="${n.hidden?'ok':'danger'}" onclick="toggle(${n.id}, ${!n.hidden})">${n.hidden?'Unhide':'Hide'}</button>
+    </div>
+    ${kids}
+  </div>`;
+}
+
+function render(confs){
+  const list = document.getElementById('list');
+  if(!confs.length){ list.innerHTML = '<div class="empty">No confessions yet.</div>'; return; }
+  list.innerHTML = "";
+  for(const c of confs){
+    const card = document.createElement('div');
+    card.className = "card" + (c.hidden ? " hidden" : "");
+    card.innerHTML = nodeHtml(c, 0);
+    list.appendChild(card);
+  }
+}
+
+async function toggle(id, hidden){
+  try{
+    const res = await fetch(API + "/api/admin/hide", {
+      method: "POST", headers: headers(),
+      body: JSON.stringify({ id, hidden })
+    });
+    if(res.ok) load();
+    else document.getElementById('status').textContent = "action failed ("+res.status+")";
+  }catch(e){ document.getElementById('status').textContent = "error: " + e.message; }
+}
+
+if(TOKEN) load();
+setInterval(()=>{ if(TOKEN) load(); }, 20000);
+</script>
+</body>
+</html>

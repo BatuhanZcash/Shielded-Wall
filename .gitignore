@@ -1,0 +1,6 @@
+node_modules/
+.env
+wall.db
+wall.db-*
+wallet-data/
+wall-data.json
